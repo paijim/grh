@@ -1,0 +1,316 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Kpi {
+  id          Int       @id @default(autoincrement())
+  titre       String
+  min_rating  Int
+  max_rating  Int
+  default_kpi Float
+  deleted_at  DateTime?
+  ficheposte_id  Int         
+  ficheposte     ficheposte  @relation(fields: [ficheposte_id], references: [id])
+  
+  besoin_mat      String?
+  besoin_formation String?
+
+  ReviewerRatings  ReviewerRating[]
+  
+  @@map("kpis")
+}
+
+model affectation {
+  id            Int       @id @default(autoincrement())
+
+  personnel_id  Int
+  personnel     personnel @relation(fields:[personnel_id],references:[id])
+
+  poste_id      Int
+  poste         poste       @relation(fields: [poste_id], references: [id])
+
+  direction_id  Int
+  direction     direction   @relation(fields: [direction_id], references: [id])
+
+  service_id    Int?
+  service       service?    @relation(fields: [service_id], references: [id])
+
+  start_date    DateTime? @db.Date
+  end_date      DateTime? @db.Date
+  decision      String?   @db.VarChar(255)
+
+  ficheposte_id Int?
+  ficheposte    ficheposte? @relation(fields: [ficheposte_id], references: [id])
+
+  document      String?   @db.VarChar(255)
+
+  @@index([personnel_id], map: "IDX_F4DD61D31C109075")
+  @@index([poste_id], map: "IDX_F4DD61D3A0905086")
+  @@index([direction_id], map: "IDX_F4DD61D3AF73D997")
+  @@index([ficheposte_id], map: "IDX_F4DD61D3CCD9EA21")
+  @@index([service_id], map: "IDX_F4DD61D3ED5CA9E6")
+}
+
+model avancement {
+  id                  Int       @id @default(autoincrement())
+  personnel_id        Int
+  start_date          DateTime? @db.Date
+  end_date            DateTime? @db.Date
+  mode_recrutement_id Int
+  categorie_id        Int?
+  grade_id            Int?
+  corps_id            Int?
+  decision            String?   @db.VarChar(255)
+  document            String?   @db.VarChar(255)
+
+  @@index([corps_id], map: "IDX_6D2A7A2A190A1B68")
+  @@index([personnel_id], map: "IDX_6D2A7A2A1C109075")
+  @@index([mode_recrutement_id], map: "IDX_6D2A7A2A2383C017")
+  @@index([categorie_id], map: "IDX_6D2A7A2ABCF5E72D")
+  @@index([grade_id], map: "IDX_6D2A7A2AFE19A1A8")
+}
+
+model categorie {
+  id             Int     @id @default(autoincrement())
+  recrutement_id Int
+  nom            String  @db.VarChar(255)
+  description    String? @db.VarChar(255)
+
+  @@index([recrutement_id], map: "IDX_497DD634FCC7117B")
+}
+
+model corps {
+  id           Int     @id @default(autoincrement())
+  categorie_id Int
+  nom          String  @db.VarChar(255)
+  description  String? @db.VarChar(255)
+
+  @@index([categorie_id], map: "IDX_CAB3F89BBCF5E72D")
+}
+
+model diplomes {
+  id           Int      @id @default(autoincrement())
+  personnel_id Int
+  nom          String   @db.VarChar(255)
+  annee        DateTime @db.Date
+  memoire      String?  @db.VarChar(255)
+  type         String   @db.VarChar(255)
+  diplome_file String?  @db.VarChar(255)
+
+  @@index([personnel_id], map: "IDX_8A81EFD11C109075")
+}
+
+model direction {
+  id          Int     @id @default(autoincrement())
+  nom         String  @db.VarChar(255)
+  description String? @db.VarChar(255)
+
+  services     service[]
+  affectations affectation[]
+}
+
+model distinction {
+  id           Int      @id @default(autoincrement())
+  personnel_id Int?
+  nom          String   @db.VarChar(255)
+  date         DateTime @db.Date
+  document     String?  @db.VarChar(255)
+
+  @@index([personnel_id], map: "IDX_5E3A8D441C109075")
+}
+
+model ficheposte {
+  id       Int     @id @default(autoincrement())
+  intitule String  @db.VarChar(255)
+  fichier  String? @db.VarChar(255)
+  code     String? @unique(map: "UNIQ_CB1CE83B77153098") @db.VarChar(50)
+
+  kpis      Kpi[]
+  affectations  affectation[]
+  reviews    review[]
+}
+
+model formations {
+  id              Int     @id @default(autoincrement())
+
+  personnel_id    Int
+  personnel       personnel @relation(fields:[personnel_id],references:[id])
+
+  theme           String  @db.VarChar(255)
+  duree           String  @db.VarChar(255)
+  certificat      String? @db.VarChar(255)
+  certificat_file String? @db.VarChar(255)
+
+  @@index([personnel_id], map: "IDX_409021371C109075")
+}
+
+model grade {
+  id             Int    @id @default(autoincrement())
+  mode_recrut_id Int
+  nom            String @db.VarChar(255)
+
+  @@index([mode_recrut_id], map: "IDX_595AAE347752C27E")
+}
+
+model mode_recrut {
+  id          Int     @id @default(autoincrement())
+  type        String  @db.VarChar(255)
+  description String? @db.VarChar(255)
+}
+
+model personnel {
+  id             Int       @id @default(autoincrement())
+  im             String?   @unique(map: "UNIQ_A6BCF3DEC6E5DFF4") @db.VarChar(255)
+  join_date      DateTime? @db.Date
+  nom            String?   @db.VarChar(255)
+  prenoms        String?   @db.VarChar(255)
+  sex            String    @db.VarChar(255)
+  date_naissance DateTime? @db.Date
+  cin            String?   @unique(map: "UNIQ_A6BCF3DEABE530DA") @db.VarChar(255)
+  date_cin       DateTime? @db.Date
+  lieu_cin       String?   @db.VarChar(255)
+  pere           String?   @db.VarChar(255)
+  mere           String?   @db.VarChar(255)
+  situation_matr String?   @db.VarChar(255)
+  adresse        String?   @db.VarChar(255)
+  tel            String?   @db.VarChar(255)
+  person_contact String?   @db.VarChar(255)
+  photo          String?   @db.VarChar(255)
+  position       String?   @db.VarChar(255)
+
+  affectations affectation[] 
+  formations  formations[]
+  superviseur    superviseur[]
+  reviews    review[] 
+  reviewers  reviewer[]
+  trackers   tracker[]
+  user              user?
+}
+
+model poste {
+  id          Int     @id @default(autoincrement())
+  nom         String  @db.VarChar(255)
+  description String? @db.VarChar(255)
+
+  affectations affectation[]
+}
+
+model service {
+  id           Int     @id @default(autoincrement())
+
+  direction_id Int
+  direction     direction     @relation(fields: [direction_id], references: [id])
+  nom          String  @db.VarChar(255)
+  description  String? @db.LongText
+
+  affectations  affectation[]
+
+  @@index([direction_id], map: "IDX_E19D9AD2AF73D997")
+}
+
+model superviseur {
+  id         Int      @id @default(autoincrement())
+  review_id   Int
+  review      review       @relation(fields: [review_id], references: [id])
+  personnel_id  Int
+  personnel  personnel @relation(fields: [personnel_id], references: [id])
+  type       String
+
+  ReviewerRatings ReviewerRating[]
+
+
+}
+
+model review {
+  id              Int        @id @default(autoincrement())
+  review_start    DateTime
+  review_end      DateTime
+  duedate         DateTime
+  completed_date  DateTime?  
+  activated_date  DateTime
+  final_comment   String?     @db.Text
+  final_rate      Decimal?   @db.Decimal(5, 2)
+
+  reviewer_id     Int
+  reviewer        personnel  @relation(fields: [reviewer_id], references: [id])
+
+  jobtitle_id    Int
+  jobtitle       ficheposte @relation(fields: [jobtitle_id], references: [id])
+
+  ReviewerRatings ReviewerRating[]
+
+  superviseurs    superviseur[]
+}
+
+model reviewer {
+  id           Int       @id @default(autoincrement())
+  tracker      tracker   @relation(fields: [tracker_id], references: [id])
+  tracker_id   Int
+
+  personnel    personnel @relation(fields: [personnel_id], references: [id])
+  personnel_id Int
+
+}
+
+model tracker {
+  id           Int        @id @default(autoincrement())
+  nom          String
+  date         DateTime
+
+  personnel    personnel  @relation(fields: [personnel_id], references: [id])
+  personnel_id Int
+
+  reviewers    reviewer[] 
+  trackerlogs  trackerlog[]
+}
+
+model trackerlog {
+  id            Int      @id @default(autoincrement())
+  log           String   // description de l'observation
+  comment       String?  // commentaire optionnel
+  status        String   // état du suivi (ex: en cours, terminé)
+  achievement   String?  // positif ou négatif
+  added_date    DateTime @default(now())
+  modified_date DateTime @updatedAt
+
+  tracker       tracker  @relation(fields: [tracker_id], references: [id])
+  tracker_id    Int
+}
+
+
+model ReviewerRating {
+  id          Int          @id @default(autoincrement())
+
+  review      review       @relation(fields: [review_id], references: [id])
+  review_id   Int
+
+  superviseur superviseur  @relation(fields: [reviewer_id], references: [id])
+  reviewer_id Int
+
+  kpi         Kpi          @relation(fields: [kpi_id], references: [id])
+  kpi_id      Int
+
+  rating      Decimal
+  comment     String?      @db.Text 
+}
+
+model user {
+  user_id           Int       @id @default(autoincrement())
+  username          String    @unique(map: "User_username_key")
+  email             String    @unique(map: "User_email_key")
+  password_hash     String
+  registration_date DateTime  @default(now())
+  role              String
+
+  personnel         personnel?  @relation(fields: [personnelId], references: [id])
+  personnelId       Int?        @unique
+}
+
+
+
